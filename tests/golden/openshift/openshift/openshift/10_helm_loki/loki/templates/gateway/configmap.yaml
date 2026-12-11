@@ -196,37 +196,29 @@ data:
     \ X-Query-Tags header is empty, set a noop= without a value as empty values are\
     \ not logged\n  map $http_x_query_tags $query_tags {\n    \"\"        \"noop=\"\
     ;            # When header is empty, set noop=\n    default   $http_x_query_tags;\
-    \ # Otherwise, preserve the original value\n  }\n\n  server {\n    listen    \
-    \         8080;\n    listen             [::]:8080;\n    auth_basic           \"\
-    Loki\";\n    auth_basic_user_file /etc/nginx/secrets/.htpasswd;\n\n    location\
-    \ = / {\n      \n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location\
+    \ # Otherwise, preserve the original value\n  }\n\n  # X-Scope-OrgID for gateway.nginxConfig.locationSnippet.\
+    \ With loki.tenants, each Basic Auth user\n  # is mapped to its tenant and the\
+    \ gateway admin may choose the tenant itself.\n  map $remote_user $loki_gateway_orgid\
+    \ {\n    default $http_x_scope_orgid;\n  }\n\n  server {\n    listen         \
+    \    8080;\n    listen             [::]:8080;\n    auth_basic           \"Loki\"\
+    ;\n    auth_basic_user_file /etc/nginx/secrets/.htpasswd;\n\n    location = /\
+    \ {\n      \n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location\
     \ = /livez {\n      access_log off;\n      return 200 'OK';\n      auth_basic\
     \ off;\n    }\n\n    location = /stub_status {\n      stub_status on;\n      satisfy\
     \ any;\n      access_log off;\n      allow 127.0.0.1;\n      deny all;\n     \
     \ server_tokens on;  # expose nginx version\n    }\n\n    ########################################################\n\
-    \    # Configure backend targets\n    location ^~ /ui {\n      \n      set $backend\
+    \    # Configure backend targets\n    location ^~ /ui/ {\n      \n      # Loki\
+    \ does not need the gateway credentials, and the UI proxy would relay them to\
+    \ other components.\n      proxy_set_header Authorization \"\";\n      set $backend\
     \     \"http://openshift-loki-querier.openshift.svc.cluster.local:3100\";\n  \
     \    proxy_pass       $backend$request_uri;\n    }\n\n    # Distributor\n    location\
     \ = /api/prom/push {\n      \n      set $backend     \"http://openshift-loki-distributor.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/push\
     \ {\n      \n      set $backend     \"http://openshift-loki-distributor.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /distributor/ring\
-    \ {\n      \n      set $backend     \"http://openshift-loki-distributor.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /otlp/v1/logs\
     \ {\n      \n      set $backend     \"http://openshift-loki-distributor.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Ingester\n   \
-    \ location = /flush {\n      \n      set $backend     \"http://openshift-loki-ingester.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n    location ^~ /ingester/\
-    \ {\n      \n      set $backend     \"http://openshift-loki-ingester.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /ingester\
-    \ {\n      \n      internal;        # to suppress 301\n    }\n\n    # Ring\n \
-    \   location = /ring {\n      \n      set $backend     \"http://openshift-loki-ingester.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # MemberListKV\n\
-    \    location = /memberlist {\n      \n      set $backend     \"http://openshift-loki-ingester.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Ruler\n    location\
-    \ = /ruler/ring {\n      \n      set $backend     \"http://openshift-loki-ruler.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /api/prom/rules\
-    \ {\n      \n      set $backend     \"http://openshift-loki-ruler.openshift.svc.cluster.local:3100\"\
+    \ = /api/prom/rules {\n      \n      set $backend     \"http://openshift-loki-ruler.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location ^~ /api/prom/rules/\
     \ {\n      \n      set $backend     \"http://openshift-loki-ruler.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/rules\
@@ -238,17 +230,9 @@ data:
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /prometheus/api/v1/rules\
     \ {\n      \n      set $backend     \"http://openshift-loki-ruler.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Compactor\n  \
-    \  location = /compactor/ring {\n      \n      set $backend     \"http://openshift-loki-compactor.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/delete\
-    \ {\n      \n      set $backend     \"http://openshift-loki-compactor.openshift.svc.cluster.local:3100\"\
+    \  location = /loki/api/v1/delete {\n      \n      set $backend     \"http://openshift-loki-compactor.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/cache/generation_numbers\
     \ {\n      \n      set $backend     \"http://openshift-loki-compactor.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # IndexGateway\n\
-    \    location = /indexgateway/ring {\n      \n      set $backend     \"http://openshift-loki-index-gateway.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # QueryScheduler\n\
-    \    location = /scheduler/ring {\n      \n      set $backend     \"http://openshift-loki-query-scheduler.openshift.svc.cluster.local:3100\"\
-    ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Config\n    location\
-    \ = /config {\n      \n      set $backend     \"http://openshift-loki-ingester.openshift.svc.cluster.local:3100\"\
     ;\n      proxy_pass       $backend$request_uri;\n    }\n\n    # QueryFrontend,\
     \ Querier\n    location = /api/prom/tail {\n      proxy_set_header Upgrade $http_upgrade;\n\
     \      proxy_set_header Connection \"upgrade\";\n      \n      set $backend  \
@@ -272,7 +256,7 @@ metadata:
     app.kubernetes.io/component: gateway
     app.kubernetes.io/instance: openshift
     app.kubernetes.io/name: loki
-    app.kubernetes.io/version: 3.7.9
-    helm.sh/chart: loki-20.4.1
+    app.kubernetes.io/version: 3.7.11
+    helm.sh/chart: loki-22.0.1
   name: openshift-loki-gateway
   namespace: openshift

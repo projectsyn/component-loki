@@ -5,8 +5,8 @@ metadata:
     app.kubernetes.io/component: gateway
     app.kubernetes.io/instance: openshift
     app.kubernetes.io/name: loki
-    app.kubernetes.io/version: 3.7.9
-    helm.sh/chart: loki-20.4.1
+    app.kubernetes.io/version: 3.7.11
+    helm.sh/chart: loki-22.0.1
   name: openshift-loki-gateway
   namespace: openshift
 spec:
@@ -22,7 +22,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: e88cd0cc780db26fe238aabe973455ddb4b08ae05c4c11a45289140059e4d2fc
+        checksum/config: 9367b97da96ec11346a849f2264000e295d4ce9de71a852811d37377b5800bed
       labels:
         app.kubernetes.io/component: gateway
         app.kubernetes.io/instance: openshift
@@ -39,7 +39,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
-        - image: docker.io/nginx/nginx-unprivileged:1.31-alpine
+        - image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24
           imagePullPolicy: IfNotPresent
           name: nginx
           ports:
@@ -75,7 +75,7 @@ spec:
             - http://127.0.0.1:8080/stub_status
             - --preset
             - loki
-          image: ghcr.io/jkroepke/access-log-exporter:1.0.1
+          image: ghcr.io/jkroepke/access-log-exporter:1.0.5
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
