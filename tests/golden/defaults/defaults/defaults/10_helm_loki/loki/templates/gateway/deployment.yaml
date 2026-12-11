@@ -5,8 +5,8 @@ metadata:
     app.kubernetes.io/component: gateway
     app.kubernetes.io/instance: defaults
     app.kubernetes.io/name: loki
-    app.kubernetes.io/version: 3.7.9
-    helm.sh/chart: loki-20.4.1
+    app.kubernetes.io/version: 3.7.11
+    helm.sh/chart: loki-22.0.1
   name: defaults-loki-gateway
   namespace: defaults
 spec:
@@ -22,7 +22,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: db5b69feeb3ffed8780f88e69f5e08fa90ec93f3bbd3f0dda94c9fa517c29b1d
+        checksum/config: 38eda1d41d2c0cf0b2bc48f50bb93330364c24e290604f9bce0e4c409f5d4843
       labels:
         app.kubernetes.io/component: gateway
         app.kubernetes.io/instance: defaults
@@ -39,7 +39,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
-        - image: docker.io/nginx/nginx-unprivileged:1.31-alpine
+        - image: docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24
           imagePullPolicy: IfNotPresent
           name: nginx
           ports:
@@ -72,7 +72,7 @@ spec:
             - http://127.0.0.1:8080/stub_status
             - --preset
             - loki
-          image: ghcr.io/jkroepke/access-log-exporter:1.0.1
+          image: ghcr.io/jkroepke/access-log-exporter:1.0.5
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
